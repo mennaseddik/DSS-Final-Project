@@ -1,9 +1,71 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-st.set_page_config(page_title="Supplier Selection DSS", layout="wide")
+
+def styled_table(df, rank_col="Rank", decimals=2):
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    th = "".join(
+        f'<th style="padding:13px 16px;text-align:left;font-weight:700;">{c}</th>'
+        for c in df.columns
+    )
+    body = ""
+    for i, (_, r) in enumerate(df.iterrows()):
+        rank = int(r[rank_col])
+        bg = "#F1E9FE" if rank == 1 else ("#FFFFFF" if i % 2 == 0 else "#F5F8FD")
+        weight = "800" if rank == 1 else "500"
+        tds = ""
+        for c in df.columns:
+            v = r[c]
+            if c == rank_col:
+                txt = f"{medals.get(rank, '')} {rank}".strip()
+            elif "Rank" in str(c):
+                txt = str(int(v))
+            elif isinstance(v, (int, float, np.integer, np.floating)):
+                txt = f"{v:.{decimals}f}"
+            else:
+                txt = str(v)
+            tds += f'<td style="padding:12px 16px;font-weight:{weight};color:#1B2430;">{txt}</td>'
+        body += f'<tr style="background:{bg};">{tds}</tr>'
+    return (
+        '<div style="border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(31,111,235,0.12);margin:8px 0 16px 0;">'
+        '<table style="width:100%;border-collapse:collapse;font-size:15px;">'
+        f'<thead><tr style="background:linear-gradient(90deg,#1F6FEB,#7C3AED);color:white;">{th}</tr></thead>'
+        f'<tbody>{body}</tbody></table></div>'
+    )
+st.set_page_config(page_title="Supplier Selection DSS", page_icon="🏭", layout="wide")
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+.stApp, .stMarkdown, .stMarkdown *, h1, h2, h3, label, p {font-family: 'Poppins', sans-serif;}
+[data-testid="stAppDeployButton"], .stDeployButton {display: none;}
+footer {visibility: hidden;}
+[data-baseweb="tab-list"] {gap: 10px;}
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"] {display: none;}
+button[data-baseweb="tab"] {
+    background: white;
+    border-radius: 14px;
+    padding: 10px 22px;
+    box-shadow: 0 3px 10px rgba(31, 111, 235, 0.10);
+}
+button[data-baseweb="tab"] p {font-weight: 600; color: #1B2430;}
+button[data-baseweb="tab"][aria-selected="true"] {
+    background: linear-gradient(90deg, #1F6FEB, #7C3AED);
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.30);
+}
+button[data-baseweb="tab"][aria-selected="true"] p {color: white;}
+[data-testid="stDownloadButton"] button {
+    background: linear-gradient(90deg, #1F6FEB, #7C3AED);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 26px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.3);
+}
+[data-testid="stDownloadButton"] button:hover {
+    box-shadow: 0 8px 22px rgba(124, 58, 237, 0.45);
+    color: white;
+}
 .block-container {padding-top: 2rem; max-width: 1200px;}
 h1 {
     background: linear-gradient(90deg, #1F6FEB, #7C3AED);
@@ -60,16 +122,44 @@ st.sidebar.title("DSS Project")
 st.sidebar.markdown("**Course:** Decision Support Systems 2026-2027")
 st.sidebar.markdown("**Problem:** Supplier Selection")
 st.sidebar.markdown("**Techniques:** Decision Matrix and TOPSIS")
+tab_data, tab_tech, tab_results, tab_how = st.tabs(["1. Problem & Data", "2. Techniques", "3. Results", "4. How it works"])
+tab_data.__enter__()
 st.header("A. Problem Definition")
-st.markdown("""
-<div style="background: white; border-radius: 18px; padding: 22px 26px;
-            box-shadow: 0 4px 14px rgba(31, 111, 235, 0.10); line-height: 1.7;">
-  <p><b>Company:</b> Nile Food Industries, a mid-sized food manufacturer in 10th of Ramadan City,
-  producing and packaging bakery products and snacks for more than 1,200 retail outlets.</p>
-  <p><b>Problem:</b> The current supplier delivered late repeatedly and raised prices by 18% over two
-  quarters, stopping two production lines. A tender attracted four vendors, and none is best on every criterion.</p>
-  <p style="margin-bottom:0"><b>Decision:</b> Select one primary raw material supplier from the four
-  alternatives, using two techniques: Decision Matrix and TOPSIS.</p>
+c1, c2, c3 = st.columns(3)
+c1.markdown("""
+<div style="background:white;border-radius:20px;padding:22px 24px;border-top:6px solid #1F6FEB;
+            box-shadow:0 6px 18px rgba(31,111,235,0.12);min-height:300px;">
+  <div style="font-size:34px;">🏭</div>
+  <div style="font-size:13px;letter-spacing:1.5px;color:#1F6FEB;font-weight:700;margin-top:6px;">THE COMPANY</div>
+  <div style="font-size:21px;font-weight:800;color:#1B2430;margin:4px 0 8px 0;">Nile Food Industries</div>
+  <div style="color:#475569;line-height:1.6;">Mid-sized food manufacturer in 10th of Ramadan City, producing bakery products and snacks.</div>
+  <div style="margin-top:14px;"><span style="background:#E8EEF7;color:#1F6FEB;padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;">1,200+ retail outlets</span></div>
+</div>
+""", unsafe_allow_html=True)
+c2.markdown("""
+<div style="background:white;border-radius:20px;padding:22px 24px;border-top:6px solid #F59E0B;
+            box-shadow:0 6px 18px rgba(245,158,11,0.15);min-height:300px;">
+  <div style="font-size:34px;">⚠️</div>
+  <div style="font-size:13px;letter-spacing:1.5px;color:#D97706;font-weight:700;margin-top:6px;">THE PROBLEM</div>
+  <div style="font-size:21px;font-weight:800;color:#1B2430;margin:4px 0 8px 0;">Unreliable supplier</div>
+  <div style="color:#475569;line-height:1.6;">The current supplier delivered late repeatedly and raised prices, stopping two production lines.</div>
+  <div style="margin-top:14px;">
+    <span style="background:#FFF4E5;color:#B45309;padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;margin-right:6px;">+18% prices</span>
+    <span style="background:#FFF4E5;color:#B45309;padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;">2 lines stopped</span>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+c3.markdown("""
+<div style="background:white;border-radius:20px;padding:22px 24px;border-top:6px solid #7C3AED;
+            box-shadow:0 6px 18px rgba(124,58,237,0.14);min-height:300px;">
+  <div style="font-size:34px;">🎯</div>
+  <div style="font-size:13px;letter-spacing:1.5px;color:#7C3AED;font-weight:700;margin-top:6px;">THE DECISION</div>
+  <div style="font-size:21px;font-weight:800;color:#1B2430;margin:4px 0 8px 0;">Pick one supplier</div>
+  <div style="color:#475569;line-height:1.6;">A tender attracted four vendors and none is best on every criterion, so we compare them with two techniques.</div>
+  <div style="margin-top:14px;">
+    <span style="background:#F1E9FE;color:#6D28D9;padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;margin-right:6px;">4 vendors</span>
+    <span style="background:#F1E9FE;color:#6D28D9;padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;">2 techniques</span>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 st.header("B. Data Input")
@@ -81,10 +171,10 @@ data = pd.DataFrame({
     "Payment": [9, 6, 8, 5],
 })
 
-st.subheader("Input Data (editable)")
+st.markdown('<div style="display:inline-block;background:linear-gradient(90deg,#1F6FEB,#7C3AED);color:white;padding:8px 20px;border-radius:999px;font-weight:700;margin:10px 0 8px 0;box-shadow:0 4px 12px rgba(124,58,237,0.25);">✏️ Supplier data: click any cell to edit</div>', unsafe_allow_html=True)
 edited = st.data_editor(data, num_rows="dynamic", width="stretch")
 
-st.subheader("Criteria Weights and Types")
+st.markdown('<div style="display:inline-block;background:linear-gradient(90deg,#7C3AED,#1F6FEB);color:white;padding:8px 20px;border-radius:999px;font-weight:700;margin:10px 0 8px 0;box-shadow:0 4px 12px rgba(31,111,235,0.25);">⚖️ Criteria weights and types: edit to change the priorities</div>', unsafe_allow_html=True)
 criteria = pd.DataFrame({
     "Criterion": ["Quality", "Cost", "Delivery", "Payment"],
     "Weight": [5, 4, 3, 2],
@@ -129,6 +219,9 @@ if problems:
     for p in problems:
         st.error(p)
     st.stop()
+tab_data.__exit__(None, None, None)
+tab_tech.__enter__()
+
 st.subheader("Feasibility Screening (Hard Constraints)")
 k1, k2, k3 = st.columns(3)
 max_cost = k1.number_input("Max Cost (EGP/ton)", value=17000)
@@ -162,9 +255,9 @@ for col, (_, r) in zip(cards, screen.iterrows()):
         unsafe_allow_html=True,
     ) 
 st.header("C. Apply Decision Techniques")
-st.subheader("Technique 1: Decision Matrix")
+st.markdown('<div style="display:inline-block;background:#1F6FEB;color:white;padding:8px 20px;border-radius:12px;font-weight:700;font-size:18px;margin:12px 0 6px 0;box-shadow:0 4px 12px rgba(31,111,235,0.3);">① Technique 1: Decision Matrix</div>', unsafe_allow_html=True)
 dm = decision_matrix(edited, crit)
-st.dataframe(dm.round(2).sort_values("Rank"), width="stretch")
+st.markdown(styled_table(dm.sort_values("Rank")), unsafe_allow_html=True)
 
 
 def topsis(df, crit):
@@ -193,9 +286,11 @@ def topsis(df, crit):
     })
     out["Rank"] = out["Closeness"].rank(ascending=False).astype(int)
     return out
-st.subheader("Technique 2: TOPSIS")
+st.markdown('<div style="display:inline-block;background:#7C3AED;color:white;padding:8px 20px;border-radius:12px;font-weight:700;font-size:18px;margin:12px 0 6px 0;box-shadow:0 4px 12px rgba(124,58,237,0.3);">② Technique 2: TOPSIS</div>', unsafe_allow_html=True)
 tp = topsis(edited, crit)
-st.dataframe(tp.round(4).sort_values("Rank"), width="stretch")
+st.markdown(styled_table(tp.sort_values("Rank"), decimals=4), unsafe_allow_html=True)
+tab_tech.__exit__(None, None, None)
+tab_results.__enter__()
 
 st.header("D. Results & Recommendation")
 m1, m2, m3 = st.columns(3)
@@ -209,8 +304,8 @@ cmp = pd.DataFrame({
     "TOPSIS Closeness": tp["Closeness"],
     "TOPSIS Rank": tp["Rank"],
 }).sort_values("TOPSIS Rank")
-st.dataframe(cmp.round(4), width="stretch")
-
+st.markdown(styled_table(cmp, rank_col="TOPSIS Rank", decimals=4), unsafe_allow_html=True)
+st.download_button("⬇ Download results (CSV)", cmp.to_csv(index=False).encode("utf-8"), "supplier_results.csv", "text/csv")
 best_dm = dm.loc[dm["Rank"].idxmin(), "Vendor"]
 best_tp = tp.loc[tp["Rank"].idxmin(), "Vendor"]
 if best_dm == best_tp:
@@ -309,6 +404,9 @@ radar.update_layout(
 )
 st.plotly_chart(radar, width="stretch")
 st.caption("Scores are scaled from 1 to 5 for each criterion (Cost and Delivery are inverted, so a larger area is always better).")
+tab_results.__exit__(None, None, None)
+tab_how.__enter__()
+
 st.header("How the calculations work")
 with st.expander("Technique 1: Decision Matrix (Weighted Scoring)"):
     st.markdown("""
@@ -327,4 +425,5 @@ with st.expander("Technique 2: TOPSIS"):
 4. Compute each vendor's Euclidean distance from A+ (S+) and from A- (S-).
 5. Compute closeness: `C = S- / (S+ + S-)`. The closer to 1, the better.
 6. Rank vendors from the highest C to the lowest.
-""")        
+""") 
+tab_how.__exit__(None, None, None)           
